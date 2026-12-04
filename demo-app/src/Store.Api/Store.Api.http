@@ -1,6 +1,12 @@
 @Store.Api_HostAddress = http://localhost:5220
 
+# Cached for 60s (OutputCache:WeatherExpirationSeconds)
 GET {{Store.Api_HostAddress}}/weatherforecast/
 Accept: application/json
+
+###
+
+# Evict cached forecasts (Development only)
+DELETE {{Store.Api_HostAddress}}/weatherforecast/cache
 
 ###
