@@ -22,11 +22,11 @@ demo-app/
 
 | Proyecto | Tipo | Qué contiene hoy |
 | --- | --- | --- |
-| `Store.Api` | ASP.NET Core Minimal API | `GET /weatherforecast` (datos aleatorios de ejemplo). En entorno Development publica el documento OpenAPI en `/openapi/v1.json`. |
+| `Store.Api` | ASP.NET Core Minimal API | `GET /weatherforecast` (datos aleatorios de ejemplo, con caché de salida de 60 s). En entorno Development publica el documento OpenAPI en `/openapi/v1.json`. |
 | `Store.Web` | Blazor Web App (render interactivo en servidor) | Páginas `/` (Home), `/counter` (Counter) y `/weather` (Weather, con datos generados localmente; no llama a la API). Usa Bootstrap. |
 | `Store.AppHost` | .NET Aspire AppHost (`Aspire.Hosting.AppHost` 17.0.1) | Arranca el dashboard de Aspire. Aún no registra `Store.Api` ni `Store.Web` como recursos. |
 | `Store.ServiceDefaults` | Librería compartida de Aspire | Extensiones `AddServiceDefaults()` y `MapDefaultEndpoints()` (`/health`, `/alive`, OpenTelemetry, resiliencia HTTP). Aún no está referenciada por ningún proyecto. |
-| `Store.Api.Tests` | xUnit | Referencia a `Store.Api` y un test de ejemplo vacío. |
+| `Store.Api.Tests` | xUnit | Pruebas de integración (`WebApplicationFactory`) de la caché de `/weatherforecast`. |
 
 ## Requisitos
 
@@ -71,8 +71,22 @@ curl http://localhost:5220/weatherforecast
 curl http://localhost:5220/openapi/v1.json
 ```
 
+### Caché de la API
+
+`Store.Api` usa el *output caching* integrado de ASP.NET Core (en memoria, por instancia):
+
+- `GET /weatherforecast` se cachea 60 s; las respuestas servidas desde caché incluyen la cabecera `Age`.
+- Las duraciones se configuran en `appsettings.json`, sección `OutputCache` (`DefaultExpirationSeconds`, `WeatherExpirationSeconds`).
+- Solo en Development: `DELETE /weatherforecast/cache` invalida la caché del pronóstico.
+
+```bash
+curl -i http://localhost:5220/weatherforecast            # segunda llamada -> cabecera Age
+curl -X DELETE http://localhost:5220/weatherforecast/cache
+```
+
 ## Próximos pasos
 
 - Registrar `Store.Api` y `Store.Web` en `Store.AppHost` y referenciar `Store.ServiceDefaults` desde ambos.
 - Sustituir el ejemplo del tiempo por los endpoints y páginas reales de la tienda.
-- Hacer que `Store.Web` consuma `Store.Api` y añadir pruebas reales en `Store.Api.Tests`.
+- Hacer que `Store.Web` consuma `Store.Api` y ampliar las pruebas de `Store.Api.Tests`.
+- Si la API escala a varias instancias, mover la caché a un store distribuido (p. ej. Redis vía Aspire).
